@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MindCare – Mental Health Support Chatbot</title>
+<style>
+  :root { --bg:#f4f6f5; --card:#fff; --ink:#1f2b27; --muted:#6b7b75; --accent:#2f7d6b; --user:#2f7d6b; --bot:#eef3f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:760px; margin:0 auto; padding:24px 16px; height:100vh; display:flex; flex-direction:column; }
+  header h1 { margin:0; font-size:1.5rem; color:var(--accent); }
+  header p { margin:4px 0 0; color:var(--muted); font-size:.9rem; }
+  .notice { background:#fff7e6; border:1px solid #f0d9a8; border-radius:10px; padding:10px 12px; font-size:.82rem; margin:14px 0; }
+  #chat { flex:1; overflow-y:auto; background:var(--card); border-radius:14px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .msg { max-width:80%; padding:10px 14px; border-radius:14px; margin:8px 0; line-height:1.45; font-size:.95rem; white-space:pre-wrap; }
+  .user { background:var(--user); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
+  .bot { background:var(--bot); border-bottom-left-radius:4px; }
+  .crisis { background:#fdecec; border:1px solid #f2b8b8; }
+  .tag { display:block; font-size:.72rem; color:var(--muted); margin-top:6px; }
+  form { display:flex; gap:8px; margin-top:12px; }
+  input { flex:1; padding:12px 14px; border:1px solid #cfd9d5; border-radius:10px; font-size:1rem; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:0 18px; font-size:.95rem; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  footer { text-align:center; font-size:.75rem; color:var(--muted); margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MindCare</h1>
+    <p>An NLP-based chatbot for emotional support and coping strategies</p>
+  </header>
+  <div class="notice">MindCare is a student project and not a replacement for professional help. In India, call <b>Tele-MANAS 14416</b> (24x7) or <b>112</b> in an emergency.</div>
+  <div id="chat"></div>
+  <form id="f">
+    <input id="m" autocomplete="off" placeholder="Tell me how you're feeling..." required>
+    <button type="submit">Send</button>
+    <button type="button" class="ghost" id="reset">Clear</button>
+  </form>
+  <footer>Developed by Satkarsh Dwivedi · B.Tech AIDS · Guide: Ms. Muntaha Rouf</footer>
+</div>
+<script>
+// Works in two modes: with the Flask backend (/chat), or fully in the
+// browser (GitHub Pages) using knowledge.json and a lexicon classifier.
+const chat = document.getElementById('chat');
+let KB = null, history = [], useServer = true;
+
+function add(text, cls, tag) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  if (tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; d.appendChild(t); }
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+
+const LEX = {
+  sadness:["sad","down","depressed","lonely","alone","cry","hopeless","empty","worthless","loser","miss","hurt","tired of"],
+  fear:["anxious","anxiety","scared","afraid","nervous","panic","worried","worry","stress","stressed","overthinking","tense"],
+  anger:["angry","mad","furious","annoyed","irritated","hate","frustrated","unfair"],
+  joy:["happy","great","good","excited","glad","better","proud","grateful","relieved","awesome"],
+  disgust:["disgusted","gross","ashamed","sick of"],
+  surprise:["shocked","surprised","unexpected","wow"]
+};
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function classify(text) {
+  const low = text.toLowerCase(), s = {};
+  for (const e in LEX) s[e] = LEX[e].filter(w => low.includes(w)).length;
+  if (/not (happy|good|okay|ok)/.test(low)) { s.sadness += 2; s.joy = 0; }
+  const total = Object.values(s).reduce((a, b) => a + b, 0);
+  if (!total) return ['neutral', 0.5];
+  const e = Object.keys(s).reduce((a, b) => s[a] >= s[b] ? a : b);
+  return [e, +(s[e] / total).toFixed(3)];
+}
+
+function localReply(text) {
+  if (KB.crisis.patterns.some(p => new RegExp(p, 'i').test(text)))
+    return { reply: KB.crisis.reply, emotion: 'crisis', confidence: 1, crisis: true };
+  const [emotion, confidence] = classify(text);
+  const entry = KB.emotions[emotion] || KB.emotions.neutral;
+  const parts = [pick(entry.empathy)];
+  const low = text.toLowerCase();
+  for (const t in KB.topics) if (KB.topics[t].some(w => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low))) { parts.push(KB.topic_replies[t]); break; }
+  const neg = ['sadness', 'fear', 'anger', 'disgust'];
+  const recent = history.slice(-3);
+  if (recent.length === 3 && recent.every(e => neg.includes(e))) parts.push(KB.trend_negative);
+  if (entry.strategies.length) parts.push('Here is something you could try: ' + pick(entry.strategies));
+  parts.push(pick(entry.follow_up));
+  return { reply: parts.join(' '), emotion, confidence, crisis: false };
+}
+
+async function respond(text) {
+  if (useServer) {
+    try {
+      const r = await fetch('chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
+      if (r.ok) return await r.json();
+    } catch (e) {}
+    useServer = false;
+  }
+  if (!KB) KB = await (await fetch('knowledge.json')).json();
+  const res = localReply(text);
+  history.push(res.emotion);
+  return res;
+}
+
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  const inp = document.getElementById('m'), text = inp.value.trim();
+  if (!text) return;
+  inp.value = ''; add(text, 'user');
+  const r = await respond(text);
+  add(r.reply, r.crisis ? 'bot crisis' : 'bot', r.crisis ? 'Safety response' : `Detected emotion: ${r.emotion} (${Math.round(r.confidence * 100)}%)`);
+};
+document.getElementById('reset').onclick = async () => {
+  chat.innerHTML = ''; history = [];
+  if (useServer) fetch('reset', { method: 'POST' }).catch(() => {});
+  add("Hi, I'm MindCare. How are you feeling today?", 'bot');
+};
+add("Hi, I'm MindCare. How are you feeling today?", 'bot');
+</script>
+</body>
+</html>

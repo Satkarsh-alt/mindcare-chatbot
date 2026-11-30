@@ -1,0 +1,74 @@
+{
+  "crisis": {
+    "patterns": ["kill myself", "suicid", "end my life", "want to die", "self[- ]?harm",
+                 "hurt myself", "no reason to live", "better off dead", "cut myself"],
+    "reply": "I'm really sorry you're feeling this much pain, and I'm glad you told me. You deserve support from a real person right now. Please reach out to Tele-MANAS on 14416 (free, 24x7), KIRAN on 1800-599-0019, or call 112 if you are in immediate danger. If you can, tell someone you trust what you're going through. I'm still here to talk with you."
+  },
+  "emotions": {
+    "sadness": {
+      "empathy": ["I'm sorry you're feeling this way. It sounds really heavy.",
+                  "That sounds hard, and it makes sense that you feel low.",
+                  "Thank you for sharing that with me. Feeling sad can be exhausting."],
+      "strategies": ["write down three small things that went okay today, however small.",
+                     "step outside for a 10-minute walk and notice five things you can see.",
+                     "message one person you trust, even just to say hi.",
+                     "notice if a thought like 'I always fail' is all-or-nothing thinking, and try rewriting it more fairly."],
+      "follow_up": ["Would you like to tell me more about what's been going on?",
+                    "When did you start feeling this way?"]
+    },
+    "fear": {
+      "empathy": ["It sounds like you're feeling anxious, and that's a really uncomfortable feeling.",
+                  "Worry can take over everything. You're not alone in feeling this."],
+      "strategies": ["4-7-8 breathing: breathe in for 4 seconds, hold for 7, breathe out for 8. Repeat 4 times.",
+                     "the 5-4-3-2-1 grounding exercise: name 5 things you see, 4 you can touch, 3 you hear, 2 you smell and 1 you taste.",
+                     "write the worry down, then ask: what is the evidence for and against it?",
+                     "set a 15-minute 'worry time' later today and park the worry until then."],
+      "follow_up": ["What is the main thing on your mind right now?",
+                    "Is this worry about something coming up soon?"]
+    },
+    "anger": {
+      "empathy": ["It sounds like something really frustrated you. Your feelings are valid.",
+                  "Anger often shows up when something feels unfair."],
+      "strategies": ["pause and take ten slow breaths before responding to anyone.",
+                     "do something physical for a few minutes, like a brisk walk or stretching.",
+                     "write out what happened and what you actually need from the situation."],
+      "follow_up": ["What happened that made you feel this way?",
+                    "Would it help to talk through it?"]
+    },
+    "disgust": {
+      "empathy": ["That sounds really unpleasant to deal with.",
+                  "It's okay to feel put off by that."],
+      "strategies": ["try to separate the situation from your own worth; one event doesn't define you.",
+                     "be as kind to yourself as you would be to a friend in the same spot."],
+      "follow_up": ["Do you want to tell me more about it?"]
+    },
+    "joy": {
+      "empathy": ["That's really good to hear!", "I'm glad you're feeling good."],
+      "strategies": ["take a moment to note what helped you feel this way, so you can come back to it."],
+      "follow_up": ["What's been going well for you?", "Anything you'd like to celebrate?"]
+    },
+    "surprise": {
+      "empathy": ["That sounds unexpected!", "Wow, that must have caught you off guard."],
+      "strategies": [],
+      "follow_up": ["How are you feeling about it now?"]
+    },
+    "neutral": {
+      "empathy": ["I'm here and listening.", "Thanks for talking with me."],
+      "strategies": [],
+      "follow_up": ["How have you been feeling lately?", "What's on your mind today?"]
+    }
+  },
+  "topics": {
+    "exams": ["exam", "test", "marks", "grades", "study", "result", "viva"],
+    "sleep": ["sleep", "insomnia", "can't sleep", "awake at night", "tired"],
+    "relationships": ["friend", "breakup", "girlfriend", "boyfriend", "parents", "family", "fight"],
+    "work": ["job", "work", "boss", "deadline", "internship", "placement"]
+  },
+  "topic_replies": {
+    "exams": "Academic pressure is very common. Breaking study time into 25-minute focused blocks with short breaks (the Pomodoro method) can make it feel more manageable.",
+    "sleep": "Sleep and mood are closely linked. Keeping a fixed wake-up time and avoiding screens 30 minutes before bed can help.",
+    "relationships": "Relationships can affect us deeply. It can help to share how you feel using 'I feel...' statements rather than blame.",
+    "work": "Work pressure can pile up quickly. Listing tasks and picking just the top one for now can reduce the overwhelm."
+  },
+  "trend_negative": "I've noticed you've been feeling low for a few messages now. If this has lasted for weeks, talking to a counsellor or doctor could really help; your college counselling cell is a good place to start."
+}
