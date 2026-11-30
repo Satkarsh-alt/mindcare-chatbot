@@ -14,7 +14,7 @@ import re
 import uuid
 from collections import deque
 
-from flask import Flask, jsonify, render_template, request, session
+from flask import Flask, jsonify, request, send_from_directory, session
 
 from emotion import EmotionDetector
 
@@ -86,7 +86,18 @@ def build_reply(text: str, memory: deque) -> dict:
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return send_from_directory(os.path.join(BASE_DIR, "templates"), "index.html")
+
+
+@app.route("/analyze", methods=["POST"])
+def analyze():
+    """Emotion detection only; the web UI builds the conversation flow."""
+    text = (request.get_json(silent=True) or {}).get("message", "").strip()
+    if not text:
+        return jsonify({"error": "Empty message"}), 400
+    emotion, score = detector.predict(text)
+    return jsonify({"emotion": emotion, "confidence": round(score, 3),
+                    "crisis": is_crisis(text), "model": detector.backend})
 
 
 @app.route("/chat", methods=["POST"])

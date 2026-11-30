@@ -3,121 +3,567 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MindCare – Mental Health Support Chatbot</title>
+<title>MindCare – Support Chatbot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#f4f6f5; --card:#fff; --ink:#1f2b27; --muted:#6b7b75; --accent:#2f7d6b; --user:#2f7d6b; --bot:#eef3f1; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  .wrap { max-width:760px; margin:0 auto; padding:24px 16px; height:100vh; display:flex; flex-direction:column; }
-  header h1 { margin:0; font-size:1.5rem; color:var(--accent); }
-  header p { margin:4px 0 0; color:var(--muted); font-size:.9rem; }
-  .notice { background:#fff7e6; border:1px solid #f0d9a8; border-radius:10px; padding:10px 12px; font-size:.82rem; margin:14px 0; }
-  #chat { flex:1; overflow-y:auto; background:var(--card); border-radius:14px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
-  .msg { max-width:80%; padding:10px 14px; border-radius:14px; margin:8px 0; line-height:1.45; font-size:.95rem; white-space:pre-wrap; }
-  .user { background:var(--user); color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
-  .bot { background:var(--bot); border-bottom-left-radius:4px; }
-  .crisis { background:#fdecec; border:1px solid #f2b8b8; }
-  .tag { display:block; font-size:.72rem; color:var(--muted); margin-top:6px; }
-  form { display:flex; gap:8px; margin-top:12px; }
-  input { flex:1; padding:12px 14px; border:1px solid #cfd9d5; border-radius:10px; font-size:1rem; }
-  button { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:0 18px; font-size:.95rem; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
-  footer { text-align:center; font-size:.75rem; color:var(--muted); margin-top:10px; }
+/* VOICE: tender, calm, unhurried; short warm sentences, lots of air.
+   IDEA: a quiet pocket companion: a conversation plus a small toolkit of exercises.
+   PICTURE: the live chat itself, and a breathing orb that grows and shrinks.
+   COLOUR and TYPE: dusk lavender field, deep plum ink, warm peach accent; Outfit titles, Nunito Sans body.
+   LAYOUT: top bar with tools as tabs; one centred working column; stacks on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#efeaf7,#15121e);--card:light-dark(#ffffff,#211c2e);--ink:light-dark(#2a2340,#ece6f7);
+--muted:light-dark(#6c6485,#a79fbd);--line:light-dark(#ddd5ec,#352d47);--plum:light-dark(#4b3a78,#b7a5ee);
+--soft:light-dark(#f5f1fb,#2a2439);--peach:#ff9468;--peachInk:#5a2410;--bot:light-dark(#f3eefb,#2b2540);
+--red:light-dark(#b3261e,#ff8a80);--redbg:light-dark(#fdeceb,#3a1f22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--peach);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font-size:24px;color:var(--plum)}
+.brand small{display:block;color:var(--muted);font-size:13px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 16px 10px;max-width:980px;margin:0 auto}
+nav button{flex:none;border:0;background:transparent;padding:9px 14px;border-radius:999px;font-weight:700;color:var(--muted);min-height:40px}
+nav button[aria-selected=true]{background:var(--plum);color:var(--bg)}
+.sos{border:1.5px solid var(--red);color:var(--red);background:transparent;border-radius:999px;padding:7px 14px;font-weight:700;min-height:40px}
+main{max-width:980px;margin:0 auto;padding:18px 16px 30px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,28px)}
+.lede{color:var(--muted);margin:6px 0 18px;max-width:60ch}
+h2{font-size:clamp(26px,4vw,36px)}
+.chat{display:flex;flex-direction:column;height:min(72vh,680px);padding:0;overflow:hidden}
+#log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.m{max-width:min(78%,560px);padding:11px 15px;border-radius:18px;white-space:pre-wrap;animation:pop .25s ease}
+.m.b{background:var(--bot);border-bottom-left-radius:6px}
+.m.u{background:var(--plum);color:var(--bg);align-self:flex-end;border-bottom-right-radius:6px}
+.m.crisis{background:var(--redbg);border:1px solid var(--red)}
+.m .tag{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.typing{display:inline-flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{50%{opacity:.25}}@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 12px}
+.chip{border:1.5px solid var(--plum);color:var(--plum);background:transparent;border-radius:999px;padding:8px 14px;font-weight:700;min-height:40px}
+.chip.alt{border-color:var(--peach);background:var(--peach);color:var(--peachInk)}
+.compose{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--soft)}
+.compose input{flex:1;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-size:16px}
+.btn{border:0;background:var(--plum);color:var(--bg);border-radius:14px;padding:11px 18px;font-weight:700;min-height:44px}
+.btn.ghost{background:transparent;color:var(--plum);border:1.5px solid var(--plum)}
+.btn.peach{background:var(--peach);color:var(--peachInk)}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.breathe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+.orbwrap{aspect-ratio:1;display:grid;place-items:center;max-width:380px;width:100%;margin:auto}
+.orb{width:38%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd2bd,var(--peach) 55%,#e0704a);box-shadow:0 0 0 18px color-mix(in srgb,var(--peach) 18%,transparent),0 0 0 40px color-mix(in srgb,var(--peach) 8%,transparent);display:grid;place-items:center;transition:width 1s ease-in-out}
+.orb b{font-family:Outfit,system-ui,sans-serif;font-size:clamp(18px,3vw,24px);color:var(--peachInk);text-align:center;white-space:pre}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.seg button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;text-align:left;min-height:44px}
+.seg button[aria-pressed=true]{border-color:var(--plum);background:var(--soft)}
+.seg small{display:block;color:var(--muted);font-size:13px}
+label{display:block;font-weight:700;margin:14px 0 6px}
+textarea{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:11px 13px;font-size:16px;min-height:76px;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--plum)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.dist{display:flex;flex-wrap:wrap;gap:8px}
+.dist button{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;min-height:40px}
+.dist button[aria-pressed=true]{border-color:var(--plum);background:var(--plum);color:var(--bg)}
+.explain{background:var(--soft);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px;min-height:44px}
+.steps{display:flex;gap:8px;margin:14px 0}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--peach)}
+.saved{margin-top:18px;display:grid;gap:10px}
+.saved .item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft)}
+.saved .item small{color:var(--muted)}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.moods button{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:12px 6px;display:grid;gap:6px;justify-items:center;font-weight:700;font-size:14px;min-height:80px}
+.moods button[aria-pressed=true]{border-color:var(--plum);background:var(--soft)}
+.dot{width:26px;height:26px;border-radius:50%}
+.fig{position:relative;min-height:220px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:10px}
+.stats div{font-size:14px;color:var(--muted)}.stats b{display:block;font-family:Outfit,system-ui,sans-serif;font-size:30px;color:var(--ink)}
+.lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+.line{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--soft)}
+.line a{font-family:Outfit,system-ui,sans-serif;font-size:26px;color:var(--plum);text-decoration:none;white-space:nowrap}
+.line small{display:block;color:var(--muted)}
+.urgent{background:var(--redbg);border:1px solid var(--red);border-radius:16px;padding:14px 16px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 16px 30px}
+@media(max-width:700px){.breathe,.grid2{grid-template-columns:minmax(0,1fr)}.m{max-width:88%}.brand small{display:none}.chat{height:calc(100vh - 190px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>MindCare</h1>
-    <p>An NLP-based chatbot for emotional support and coping strategies</p>
-  </header>
-  <div class="notice">MindCare is a student project and not a replacement for professional help. In India, call <b>Tele-MANAS 14416</b> (24x7) or <b>112</b> in an emergency.</div>
-  <div id="chat"></div>
-  <form id="f">
-    <input id="m" autocomplete="off" placeholder="Tell me how you're feeling..." required>
-    <button type="submit">Send</button>
-    <button type="button" class="ghost" id="reset">Clear</button>
-  </form>
-  <footer>Developed by Satkarsh Dwivedi · B.Tech AIDS · Guide: Ms. Muntaha Rouf</footer>
-</div>
+<header class="top">
+  <div class="bar">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ff9468"/><path d="M10 18c2 4 12 4 14 0" stroke="#5a2410" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="12.5" cy="13" r="1.8" fill="#5a2410"/><circle cx="21.5" cy="13" r="1.8" fill="#5a2410"/></svg>
+      <div><h1>MindCare</h1><small>Your calm space to talk and feel a little better</small></div></div>
+    <button class="sos" data-go="help">Need help now</button>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-go="talk" aria-selected="true">Talk</button>
+    <button role="tab" data-go="breathe">Breathe</button>
+    <button role="tab" data-go="ground">Ground</button>
+    <button role="tab" data-go="reframe">Reframe a thought</button>
+    <button role="tab" data-go="mood">Mood tracker</button>
+    <button role="tab" data-go="help">Get help</button>
+  </nav>
+</header>
+
+<main>
+<section class="view on" id="v-talk">
+  <div class="card chat">
+    <div id="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="compose" id="form"><input id="msg" autocomplete="off" placeholder="Type how you're feeling…" aria-label="Your message"><button class="btn">Send</button></form>
+  </div>
+  <p class="note">MindCare is a supportive tool, not a doctor or therapist. Your chat stays in this browser tab. <button class="chip" id="clear" style="padding:4px 12px;min-height:32px">Start over</button></p>
+</section>
+
+<section class="view" id="v-breathe">
+  <div class="card breathe">
+    <div>
+      <h2>Breathe with me</h2>
+      <p class="lede">Slow breathing tells your body it is safe. Follow the circle: it grows as you breathe in and shrinks as you breathe out.</p>
+      <div class="seg" id="patterns"></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn peach" id="bStart">Start</button>
+        <span class="note" style="margin:0">Cycles: <b id="cycles">0</b></span>
+      </div>
+    </div>
+    <div class="orbwrap"><div class="orb" id="orb"><b id="phase">Ready</b></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-ground">
+  <div class="card">
+    <h2>5-4-3-2-1 grounding</h2>
+    <p class="lede">When anxiety or panic pulls you into your head, your senses can bring you back to the present moment. Take your time with each step.</p>
+    <div class="steps" id="gSteps"></div>
+    <h3 id="gTitle" style="font-size:24px"></h3>
+    <p id="gHint" class="lede"></p>
+    <textarea id="gInput" placeholder="Write them here, or just notice them quietly"></textarea>
+    <div style="display:flex;gap:10px;margin-top:12px"><button class="btn ghost" id="gBack">Back</button><button class="btn" id="gNext">Next</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-reframe">
+  <div class="card">
+    <h2>Reframe a thought</h2>
+    <p class="lede">A thought record from Cognitive Behavioural Therapy (CBT). Write down a painful thought, look at it like a fair judge, and find a more balanced way to see it.</p>
+    <div class="grid2">
+      <div><label for="rSit">1. What happened?</label><textarea id="rSit" placeholder="Example: I got low marks in my mid-term."></textarea></div>
+      <div><label for="rThought">2. What went through your mind?</label><textarea id="rThought" placeholder="Example: I'm a failure and I'll never get a job."></textarea></div>
+    </div>
+    <label for="rB1">How much do you believe this thought? <span id="rB1v">80</span>%</label><input type="range" id="rB1" min="0" max="100" value="80">
+    <label>3. Does it fit any of these thinking traps?</label>
+    <div class="dist" id="dist"></div>
+    <div class="explain" id="distEx">Tap a thinking trap to see what it means.</div>
+    <div class="grid2">
+      <div><label for="rFor">4. Evidence that supports the thought</label><textarea id="rFor"></textarea></div>
+      <div><label for="rAgainst">5. Evidence that does not support it</label><textarea id="rAgainst" placeholder="Example: I passed my other subjects. One test doesn't decide my career."></textarea></div>
+    </div>
+    <label for="rBal">6. A more balanced thought</label><textarea id="rBal" placeholder="What would you tell a close friend who had this thought?"></textarea>
+    <label for="rB2">How much do you believe the original thought now? <span id="rB2v">50</span>%</label><input type="range" id="rB2" min="0" max="100" value="50">
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="rSave">Save this record</button><span class="note" id="rMsg" style="margin:0"></span></div>
+    <div class="saved" id="rList"></div>
+  </div>
+</section>
+
+<section class="view" id="v-mood">
+  <div class="card">
+    <h2>How are you today?</h2>
+    <p class="lede">A quick daily check-in. Over time you can spot patterns, such as which days or situations lift or lower your mood.</p>
+    <div class="moods" id="moods"></div>
+    <label>What's connected to it? (optional)</label>
+    <div class="dist" id="tags"></div>
+    <label for="mNote">Note (optional)</label><textarea id="mNote" placeholder="One line about your day"></textarea>
+    <div style="margin-top:12px"><button class="btn" id="mSave">Save check-in</button> <span class="note" id="mMsg"></span></div>
+    <h3 style="margin-top:26px;font-size:22px">Your last 14 check-ins</h3>
+    <div class="stats" id="mStats"></div>
+    <div class="fig"><svg id="mChart" role="img" aria-label="Mood over time"></svg></div>
+    <div class="saved" id="mList"></div>
+  </div>
+</section>
+
+<section class="view" id="v-help">
+  <div class="card">
+    <h2>You don't have to face this alone</h2>
+    <p class="lede">If you are thinking about harming yourself, or feel you can't keep yourself safe, please talk to someone right now. These services in India are free and confidential.</p>
+    <div class="urgent"><b>In immediate danger?</b> Call <b>112</b> (national emergency) or go to the nearest hospital emergency department.</div>
+    <div class="lines">
+      <div class="line"><small>Tele-MANAS (Govt. of India) · 24x7 · 20 languages</small><a href="tel:14416">14416</a><small>or 1800-891-4416</small></div>
+      <div class="line"><small>KIRAN mental health helpline</small><a href="tel:18005990019">1800-599-0019</a><small>Toll-free</small></div>
+      <div class="line"><small>Emergency</small><a href="tel:112">112</a><small>Police, ambulance, fire</small></div>
+    </div>
+    <h3 style="font-size:22px;margin-top:8px">My safety plan</h3>
+    <p class="lede">Write this when you feel calm, so it's ready on hard days. It stays only on this device.</p>
+    <div class="grid2">
+      <div><label for="sp1">Warning signs that I'm struggling</label><textarea id="sp1" placeholder="Example: not sleeping, avoiding friends"></textarea></div>
+      <div><label for="sp2">Things that help me calm down</label><textarea id="sp2" placeholder="Example: music, a walk, breathing exercise"></textarea></div>
+      <div><label for="sp3">People I can reach out to</label><textarea id="sp3" placeholder="Name and phone number"></textarea></div>
+      <div><label for="sp4">Reasons that matter to me</label><textarea id="sp4" placeholder="People, plans, things I care about"></textarea></div>
+    </div>
+    <p class="note" id="spMsg">Saved automatically as you type.</p>
+  </div>
+</section>
+</main>
+<footer>MindCare · Minor Project by Satkarsh Dwivedi (03618011923), B.Tech AIDS · Guide: Ms. Muntaha Rouf<br>Not a substitute for professional care. In an emergency call 112.</footer>
+
 <script>
-// Works in two modes: with the Flask backend (/chat), or fully in the
-// browser (GitHub Pages) using knowledge.json and a lexicon classifier.
-const chat = document.getElementById('chat');
-let KB = null, history = [], useServer = true;
-
-function add(text, cls, tag) {
-  const d = document.createElement('div');
-  d.className = 'msg ' + cls;
-  d.textContent = text;
-  if (tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag; d.appendChild(t); }
-  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
-}
-
-const LEX = {
-  sadness:["sad","down","depressed","lonely","alone","cry","hopeless","empty","worthless","loser","miss","hurt","tired of"],
-  fear:["anxious","anxiety","scared","afraid","nervous","panic","worried","worry","stress","stressed","overthinking","tense"],
-  anger:["angry","mad","furious","annoyed","irritated","hate","frustrated","unfair"],
-  joy:["happy","great","good","excited","glad","better","proud","grateful","relieved","awesome"],
-  disgust:["disgusted","gross","ashamed","sick of"],
-  surprise:["shocked","surprised","unexpected","wow"]
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mc_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mc_' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-function classify(text) {
-  const low = text.toLowerCase(), s = {};
-  for (const e in LEX) s[e] = LEX[e].filter(w => low.includes(w)).length;
-  if (/not (happy|good|okay|ok)/.test(low)) { s.sadness += 2; s.joy = 0; }
-  const total = Object.values(s).reduce((a, b) => a + b, 0);
-  if (!total) return ['neutral', 0.5];
-  const e = Object.keys(s).reduce((a, b) => s[a] >= s[b] ? a : b);
-  return [e, +(s[e] / total).toFixed(3)];
+function go(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.go === v));
+  if (v === 'mood') drawMood();
+  window.scrollTo(0, 0);
 }
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 
-function localReply(text) {
-  if (KB.crisis.patterns.some(p => new RegExp(p, 'i').test(text)))
-    return { reply: KB.crisis.reply, emotion: 'crisis', confidence: 1, crisis: true };
-  const [emotion, confidence] = classify(text);
-  const entry = KB.emotions[emotion] || KB.emotions.neutral;
-  const parts = [pick(entry.empathy)];
+const CRISIS = /(kill myself|suicid|end my life|end it all|want to die|wanna die|self[- ]?harm|hurt myself|cut myself|no reason to live|better off dead|don'?t want to live|can'?t go on)/i;
+const LEX = {
+  sadness: {sad:2,down:1,depressed:3,depression:3,lonely:2,alone:1,cry:2,crying:2,hopeless:3,empty:2,worthless:3,loser:2,useless:2,miss:1,hurt:1,heartbroken:3,low:1,unhappy:2,failure:2,failed:2,numb:2,tired:1,exhausted:1},
+  fear: {anxious:3,anxiety:3,scared:2,afraid:2,nervous:2,panic:3,worried:2,worry:2,stress:2,stressed:2,overthinking:2,tense:1,fear:2,pressure:2,overwhelmed:3,restless:1},
+  anger: {angry:3,mad:2,furious:3,annoyed:2,irritated:2,hate:2,frustrated:2,unfair:2,rage:3},
+  joy: {happy:2,great:2,good:1,excited:2,glad:2,better:1,proud:2,grateful:2,relieved:2,awesome:2,calm:1,peaceful:2,fine:1,amazing:2},
+  guilt: {guilty:3,ashamed:3,shame:3,regret:2,embarrassed:2,blame:1}
+};
+const TOPICS = {
+  exams: ['exam','exams','test','marks','grades','study','studying','result','results','viva','assignment','semester','backlog'],
+  sleep: ['sleep','insomnia','awake','nightmare','nightmares','sleepless'],
+  relationships: ['friend','friends','breakup','girlfriend','boyfriend','partner','relationship','crush'],
+  family: ['parents','family','mom','dad','mother','father','brother','sister','home'],
+  career: ['job','work','boss','deadline','internship','placement','career','interview','future'],
+  lonely: ['lonely','alone','nobody','no one','isolated','left out']
+};
+const TOPIC_LINE = {
+  exams: "Exam pressure is one of the most common things students carry. Your worth is so much bigger than one result.",
+  sleep: "Sleep and mood feed each other, so a rough night can make everything feel heavier.",
+  relationships: "Things with people we care about can hurt the most.",
+  family: "Family situations can be really complicated, especially when you can't easily step away from them.",
+  career: "Thinking about the future can feel huge and uncertain.",
+  lonely: "Feeling alone is painful, and it's more common than it looks from the outside."
+};
+const TOPIC_TIP = {
+  exams: "Try one 25-minute focused study block with your phone in another room, then a 5-minute break. Small, finished blocks beat long, anxious hours.",
+  sleep: "Tonight, try a fixed wake-up time, no screens for 30 minutes before bed, and if you can't sleep after 20 minutes, get up and do something calm until you feel sleepy.",
+  relationships: "It can help to write down what you'd like to say using 'I feel… when… because…' before you talk to them.",
+  family: "If talking is hard, a written message, or talking to a trusted relative or counsellor first, can help.",
+  career: "Try writing just one small step you can take this week. The future gets built one step at a time.",
+  lonely: "Could you send a short message to one person today, even just 'hey, how are you?' Small connections add up."
+};
+const EMO = {
+  sadness: {open:["I'm really sorry you're feeling this way. That sounds heavy.","Thank you for telling me. It takes courage to say that out loud.","That sounds really hard. It makes sense that you feel low."],
+            ask:["What's been weighing on you the most?","When did you start feeling like this?","Is this something that's been building up for a while?"],
+            chips:[["Reframe a thought","reframe"],["Log my mood","mood"],["Keep talking","talk"]]},
+  fear:    {open:["It sounds like you're feeling anxious, and that's really uncomfortable.","Worry can take over everything. You're not alone in this.","That sounds stressful. Let's slow things down together."],
+            ask:["What's the main worry on your mind right now?","Is this about something coming up soon?","What's the worst part of it for you?"],
+            chips:[["Breathe with me","breathe"],["Grounding exercise","ground"],["Keep talking","talk"]]},
+  anger:   {open:["It sounds like something really got to you. Your feelings are valid.","Anger usually shows up when something feels unfair or crosses a line."],
+            ask:["What happened?","What do you wish had gone differently?"],
+            chips:[["Breathe with me","breathe"],["Keep talking","talk"]]},
+  guilt:   {open:["It sounds like you're being really hard on yourself.","Feeling guilty shows that you care, but you don't need to punish yourself."],
+            ask:["What would you say to a friend who felt this way?","What happened that's making you feel this?"],
+            chips:[["Reframe a thought","reframe"],["Keep talking","talk"]]},
+  joy:     {open:["That's really good to hear!","I love that. Thanks for sharing something good with me."],
+            ask:["What helped you feel this way?","What's been going well?"],
+            chips:[["Log my mood","mood"]]},
+  neutral: {open:["I'm listening.","Okay, I'm here with you.","Thanks for sharing that."],
+            ask:["How are you feeling about it?","Can you tell me a bit more?","What's on your mind?"],
+            chips:[]}
+};
+const STRATEGY = {
+  sadness:["Try being as kind to yourself today as you'd be to a friend going through the same thing.","Even a 10-minute walk outside or a shower can shift your mood a little. Small actions come before motivation, not after.","Write down three small things that went okay today, however tiny."],
+  fear:["Try breathing out longer than you breathe in, for example in for 4 and out for 6. A longer out-breath calms your nervous system.","Ask yourself: what is in my control right now? Focus only on that one thing.","Set a 15-minute 'worry time' later today, and when the worry comes back before then, tell yourself 'not now, later'."],
+  anger:["Before replying to anyone, take ten slow breaths or step away for a few minutes.","Moving your body, like a brisk walk or the stairs, helps the anger leave your system."],
+  guilt:["Separate what you did from who you are. One mistake doesn't define you.","If an apology or a fix is possible, plan one small step. If not, try to learn from it and let it rest."]
+};
+
+function analyzeLocal(text) {
   const low = text.toLowerCase();
-  for (const t in KB.topics) if (KB.topics[t].some(w => new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(low))) { parts.push(KB.topic_replies[t]); break; }
-  const neg = ['sadness', 'fear', 'anger', 'disgust'];
-  const recent = history.slice(-3);
-  if (recent.length === 3 && recent.every(e => neg.includes(e))) parts.push(KB.trend_negative);
-  if (entry.strategies.length) parts.push('Here is something you could try: ' + pick(entry.strategies));
-  parts.push(pick(entry.follow_up));
-  return { reply: parts.join(' '), emotion, confidence, crisis: false };
+  const words = low.match(/[a-z']+/g) || [];
+  const s = {sadness:0,fear:0,anger:0,joy:0,guilt:0};
+  words.forEach((w, i) => {
+    const prev = words.slice(Math.max(0, i - 3), i).join(' ');
+    const negated = /\b(not|no|never|isn't|isnt|don't|dont|didn't|didnt|can't|cant|hardly|without)\b/.test(prev);
+    const boost = /^(very|so|really|extremely|too|super)$/.test(words[i - 1] || '') ? 1.5 : 1;
+    for (const e in LEX) if (LEX[e][w]) {
+      if (negated && e === 'joy') s.sadness += LEX[e][w];
+      else if (!negated) s[e] += LEX[e][w] * boost;
+    }
+  });
+  if (/no one|nobody|left out/.test(low)) s.sadness += 1;
+  const total = Object.values(s).reduce((a, b) => a + b, 0);
+  if (!total) return {emotion:'neutral', confidence:.5};
+  const e = Object.keys(s).reduce((a, b) => s[a] >= s[b] ? a : b);
+  return {emotion:e, confidence:Math.min(.99, s[e] / total)};
 }
-
-async function respond(text) {
-  if (useServer) {
+let serverOK = !/claude|github\.io/.test(location.hostname);
+async function analyze(text) {
+  if (serverOK) {
     try {
-      const r = await fetch('chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
-      if (r.ok) return await r.json();
+      const r = await fetch('analyze', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text})});
+      if (r.ok) {
+        const j = await r.json();
+        const map = {surprise:'neutral', disgust:'anger'};
+        let e = map[j.emotion] || j.emotion;
+        if (analyzeLocal(text).emotion === 'guilt') e = 'guilt';
+        return {emotion:e, confidence:j.confidence, model:'transformer'};
+      }
     } catch (e) {}
-    useServer = false;
+    serverOK = false;
   }
-  if (!KB) KB = await (await fetch('knowledge.json')).json();
-  const res = localReply(text);
-  history.push(res.emotion);
-  return res;
+  return {...analyzeLocal(text), model:'lexicon'};
+}
+function topicOf(text) {
+  const low = ' ' + text.toLowerCase().replace(/[^a-z' ]/g, ' ') + ' ';
+  for (const t in TOPICS) if (TOPICS[t].some(w => low.includes(' ' + w + ' '))) return t;
+  return null;
 }
 
-document.getElementById('f').onsubmit = async e => {
-  e.preventDefault();
-  const inp = document.getElementById('m'), text = inp.value.trim();
-  if (!text) return;
-  inp.value = ''; add(text, 'user');
-  const r = await respond(text);
-  add(r.reply, r.crisis ? 'bot crisis' : 'bot', r.crisis ? 'Safety response' : `Detected emotion: ${r.emotion} (${Math.round(r.confidence * 100)}%)`);
-};
-document.getElementById('reset').onclick = async () => {
-  chat.innerHTML = ''; history = [];
-  if (useServer) fetch('reset', { method: 'POST' }).catch(() => {});
-  add("Hi, I'm MindCare. How are you feeling today?", 'bot');
-};
-add("Hi, I'm MindCare. How are you feeling today?", 'bot');
+const log = $('#log'), chips = $('#chips');
+const ctx = {history:[], topicsSaid:new Set(), stratUsed:new Set(), mode:null, step:0, waitBreath:false};
+function bubble(text, who, extra) {
+  const d = document.createElement('div');
+  d.className = 'm ' + who + (extra && extra.crisis ? ' crisis' : '');
+  d.textContent = text;
+  if (extra && extra.tag) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = extra.tag; d.appendChild(t); }
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function setChips(list) {
+  chips.innerHTML = list.map(([label, act], i) => `<button class="chip${i === 0 && act !== 'say' ? ' alt' : ''}" data-act="${esc(act)}" data-label="${esc(label)}">${esc(label)}</button>`).join('');
+}
+chips.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const act = b.dataset.act, label = b.dataset.label;
+  if (act === 'say') return send(label);
+  bubble(label, 'u');
+  if (act === 'talk') return startTalk();
+  botSay("Opening that for you. Come back to this tab any time; I'll be here.", []);
+  setTimeout(() => go(act), 900);
+});
+function botSay(text, chipList, extra) {
+  const t = document.createElement('div');
+  t.className = 'm b'; t.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  log.appendChild(t); log.scrollTop = log.scrollHeight;
+  setChips([]);
+  setTimeout(() => { t.remove(); bubble(text, 'b', extra); setChips(chipList || []); }, Math.min(1400, 450 + text.length * 5));
+}
+const START_CHIPS = [["I'm feeling anxious","say"],["I'm feeling low","say"],["Stressed about exams","say"],["I can't sleep","say"],["I just want to talk","say"]];
+function greet() {
+  log.innerHTML = ''; ctx.history = []; ctx.topicsSaid.clear(); ctx.stratUsed.clear(); ctx.mode = null; ctx.waitBreath = false;
+  const h = new Date().getHours();
+  const hi = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  botSay(`${hi}. I'm MindCare. This is a safe space to share whatever is on your mind, with no judgement. How are you feeling right now?`, START_CHIPS);
+}
+const TALK = [
+  "Let's talk it through. In a few words, what's been happening?",
+  "Thank you for sharing that. How intense does it feel right now, from 0 (not at all) to 10 (overwhelming)?",
+  "That's a lot to hold. If a close friend told you they were going through exactly this, what would you say to them?",
+  "That's kind and wise. Could you say that same thing to yourself? And what is one small thing you could do in the next hour to take care of yourself?"
+];
+function startTalk() { ctx.mode = 'talk'; ctx.step = 0; botSay(TALK[0], []); }
+function talkStep(text) {
+  ctx.step++;
+  if (ctx.step === 2) {
+    const n = parseInt(text, 10);
+    if (!isNaN(n) && n >= 8) {
+      ctx.waitBreath = true; ctx.mode = null;
+      return botSay("That sounds really intense. Before we go on, let's calm your body for a minute. Would you like a short breathing exercise?", [["Breathe with me","breathe"],["Continue talking","say"]]);
+    }
+  }
+  if (ctx.step < TALK.length) return botSay(TALK[ctx.step], []);
+  ctx.mode = null;
+  botSay(`"${text}" sounds like a really good plan. You've just done something hard: you named what's going on, noticed how it feels, and chose a kind next step. I'm here whenever you want to talk again.`, [["Log my mood","mood"],["Reframe a thought","reframe"],["Talk about something else","say"]]);
+}
+async function send(text) {
+  text = text.trim(); if (!text) return;
+  bubble(text, 'u'); $('#msg').value = '';
+  if (CRISIS.test(text)) {
+    ctx.mode = null;
+    return botSay("I'm really glad you told me, and I'm so sorry you're in this much pain. You deserve support from a real person right now.\n\nPlease call Tele-MANAS on 14416 (free, 24x7), or 112 if you're in immediate danger. If you can, reach out to someone you trust and tell them how you're feeling.\n\nI'm still here with you. Are you safe right now?", [["Show helplines","help"],["Breathe with me","breathe"],["Keep talking","talk"]], {crisis:true, tag:'Safety response'});
+  }
+  if (ctx.waitBreath && /^continue/i.test(text)) { ctx.waitBreath = false; ctx.mode = 'talk'; ctx.step = 2; return botSay(TALK[2], []); }
+  if (ctx.mode === 'talk') return talkStep(text);
+  if (/^(i just want to talk|talk about something else)$/i.test(text)) return startTalk();
+  if (/^(hi+|hello|hey|good (morning|evening|afternoon))\b/i.test(text) && text.length < 25) return botSay("Hi! I'm glad you're here. How are you feeling today?", START_CHIPS);
+  if (/\b(thank|thanks|thx)\b/i.test(text)) return botSay("You're welcome. Taking time to look after yourself matters. Is there anything else on your mind?", [["I'm feeling better","say"],["I just want to talk","say"]]);
+
+  const a = await analyze(text);
+  const topic = topicOf(text);
+  ctx.history.push(a.emotion);
+  const E = EMO[a.emotion] || EMO.neutral;
+  const parts = [pick(E.open)];
+  if (topic && !ctx.topicsSaid.has(topic)) { ctx.topicsSaid.add(topic); parts.push(TOPIC_LINE[topic], TOPIC_TIP[topic]); }
+  else if (STRATEGY[a.emotion]) {
+    const left = STRATEGY[a.emotion].filter(s => !ctx.stratUsed.has(s));
+    if (left.length) { const s = pick(left); ctx.stratUsed.add(s); parts.push('Something that might help: ' + s); }
+  }
+  const neg = ['sadness','fear','anger','guilt'];
+  const last = ctx.history.slice(-4);
+  if (last.length === 4 && last.every(e => neg.includes(e))) {
+    parts.push("I've noticed you've been feeling low through our whole chat. If this has been going on for two weeks or more, please consider talking to a counsellor or doctor. Your college counselling cell or Tele-MANAS (14416) is a good place to start.");
+    ctx.history = [];
+  }
+  parts.push(pick(E.ask));
+  const tag = a.emotion === 'neutral' ? '' : `Sensed: ${a.emotion}${a.model === 'transformer' ? ' · AI model' : ''}`;
+  botSay(parts.join(' '), E.chips, {tag});
+}
+$('#form').addEventListener('submit', e => { e.preventDefault(); send($('#msg').value); });
+$('#clear').addEventListener('click', greet);
+
+const PATTERNS = [
+  {id:'calm', name:'Calm breath', desc:'In 4 · Out 6', seq:[['Breathe in',4,1],['Breathe out',6,0]]},
+  {id:'box', name:'Box breathing', desc:'4 · 4 · 4 · 4', seq:[['Breathe in',4,1],['Hold',4,1],['Breathe out',4,0],['Hold',4,0]]},
+  {id:'478', name:'4-7-8 for sleep', desc:'In 4 · Hold 7 · Out 8', seq:[['Breathe in',4,1],['Hold',7,1],['Breathe out',8,0]]}
+];
+let pat = PATTERNS[0], bTimer = null, cycles = 0;
+$('#patterns').innerHTML = PATTERNS.map(p => `<button data-p="${p.id}" aria-pressed="${p === pat}">${p.name}<small>${p.desc}</small></button>`).join('');
+$('#patterns').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  pat = PATTERNS.find(p => p.id === b.dataset.p);
+  document.querySelectorAll('#patterns button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (bTimer) { stopBreath(); startBreath(); }
+});
+function stopBreath() { clearTimeout(bTimer); bTimer = null; $('#bStart').textContent = 'Start'; $('#phase').textContent = 'Ready'; $('#orb').style.width = '38%'; }
+function startBreath() {
+  $('#bStart').textContent = 'Stop'; cycles = 0; $('#cycles').textContent = 0;
+  let i = 0;
+  const step = () => {
+    const [label, secs, big] = pat.seq[i];
+    const orb = $('#orb');
+    orb.style.transition = `width ${secs}s ease-in-out`;
+    orb.style.width = big ? '82%' : '38%';
+    let left = secs;
+    const tick = () => {
+      $('#phase').textContent = label + '\n' + left;
+      if (left-- > 1) bTimer = setTimeout(tick, 1000);
+      else bTimer = setTimeout(() => { i = (i + 1) % pat.seq.length; if (i === 0) $('#cycles').textContent = ++cycles; step(); }, 1000);
+    };
+    tick();
+  };
+  step();
+}
+$('#bStart').addEventListener('click', () => bTimer ? stopBreath() : startBreath());
+
+const G = [
+  ['5 things you can see','Look around slowly. Notice colours, shapes, light and small details.'],
+  ['4 things you can touch','Feel your feet on the floor, the chair, your clothes, the air on your skin.'],
+  ['3 things you can hear','Traffic, a fan, birds, your own breathing. Just notice them.'],
+  ['2 things you can smell','If nothing comes, think of two smells you like.'],
+  ['1 thing you can taste','Or one kind thing you can say to yourself right now.']
+];
+let gi = 0; const gAns = [];
+function gRender() {
+  $('#gSteps').innerHTML = G.map((_, i) => `<i class="${i <= gi ? 'on' : ''}"></i>`).join('');
+  if (gi >= G.length) {
+    $('#gTitle').textContent = 'Well done';
+    $('#gHint').textContent = "Take one slow breath. Notice how your body feels now compared to when you started. You can come back to this any time anxiety rises.";
+    $('#gInput').style.display = 'none'; $('#gNext').textContent = 'Start again'; return;
+  }
+  $('#gInput').style.display = ''; $('#gTitle').textContent = G[gi][0]; $('#gHint').textContent = G[gi][1];
+  $('#gInput').value = gAns[gi] || ''; $('#gNext').textContent = gi === G.length - 1 ? 'Finish' : 'Next';
+  $('#gBack').disabled = gi === 0;
+}
+$('#gNext').addEventListener('click', () => { if (gi >= G.length) { gi = 0; gAns.length = 0; } else { gAns[gi] = $('#gInput').value; gi++; } gRender(); });
+$('#gBack').addEventListener('click', () => { if (gi > 0) { gi--; gRender(); } });
+gRender();
+
+const DIST = [
+  ['All-or-nothing','Seeing things in black and white: if it isn’t perfect, it’s a total failure.'],
+  ['Catastrophising','Jumping to the worst possible outcome and treating it as certain.'],
+  ['Mind reading','Assuming you know what others think about you, usually something negative.'],
+  ['Overgeneralising','Using words like always or never after one bad event.'],
+  ['Labelling','Calling yourself a name (loser, stupid) instead of describing what happened.'],
+  ['Should statements','Rigid rules about how you or others must be, which lead to guilt or anger.'],
+  ['Emotional reasoning','I feel it, so it must be true. Feelings are real, but they aren’t facts.'],
+  ['Discounting the positive','Ignoring or dismissing the things that went well.']
+];
+const chosen = new Set();
+$('#dist').innerHTML = DIST.map(([n], i) => `<button data-i="${i}" aria-pressed="false">${n}</button>`).join('');
+$('#dist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i, on = !chosen.has(i);
+  on ? chosen.add(i) : chosen.delete(i); b.setAttribute('aria-pressed', on);
+  $('#distEx').innerHTML = `<b>${esc(DIST[i][0])}:</b> ${esc(DIST[i][1])}`;
+});
+['rB1','rB2'].forEach(id => $('#' + id).addEventListener('input', e => { $('#' + id + 'v').textContent = e.target.value; }));
+function rRender() {
+  const list = store.get('records', []);
+  $('#rList').innerHTML = list.length ? '<h3 style="font-size:20px">Saved records</h3>' + list.slice().reverse().map(r =>
+    `<div class="item"><small>${esc(r.date)} · belief ${esc(r.b1)}% → ${esc(r.b2)}%</small><div><b>Thought:</b> ${esc(r.thought)}</div><div><b>Balanced:</b> ${esc(r.bal)}</div></div>`).join('') : '';
+}
+$('#rSave').addEventListener('click', () => {
+  const thought = $('#rThought').value.trim(), bal = $('#rBal').value.trim();
+  if (!thought || !bal) { $('#rMsg').textContent = 'Please fill in the thought and a balanced thought.'; return; }
+  const b1 = +$('#rB1').value, b2 = +$('#rB2').value;
+  const list = store.get('records', []);
+  list.push({date:new Date().toLocaleDateString('en-IN'), sit:$('#rSit').value, thought, bal, b1, b2, traps:[...chosen].map(i => DIST[i][0])});
+  store.set('records', list.slice(-30));
+  $('#rMsg').textContent = b2 < b1 ? `Saved. Your belief in the thought dropped by ${b1 - b2} points. That's real progress.` : 'Saved. Some thoughts take a few tries to loosen, and that’s okay.';
+  ['rSit','rThought','rFor','rAgainst','rBal'].forEach(id => { $('#' + id).value = ''; });
+  chosen.clear(); document.querySelectorAll('#dist button').forEach(b => b.setAttribute('aria-pressed', false));
+  rRender();
+});
+rRender();
+
+const MOODS = [['Awful','#7b6fa8'],['Low','#9c8fd0'],['Okay','#c9b9a6'],['Good','#ffb48f'],['Great','#ff8a5c']];
+const TAGS = ['Sleep','Studies','Family','Friends','Health','Work','Exercise','Alone time'];
+let mSel = null; const mTags = new Set();
+$('#moods').innerHTML = MOODS.map(([n, c], i) => `<button data-v="${i + 1}" aria-pressed="false"><span class="dot" style="background:${c}"></span>${n}</button>`).join('');
+$('#moods').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mSel = +b.dataset.v; document.querySelectorAll('#moods button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('#tags').innerHTML = TAGS.map(t => `<button data-t="${t}" aria-pressed="false">${t}</button>`).join('');
+$('#tags').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.t; mTags.has(t) ? mTags.delete(t) : mTags.add(t); b.setAttribute('aria-pressed', mTags.has(t)); });
+$('#mSave').addEventListener('click', () => {
+  if (!mSel) { $('#mMsg').textContent = 'Pick how you feel first.'; return; }
+  const list = store.get('moods', []);
+  list.push({v:mSel, tags:[...mTags], note:$('#mNote').value.trim(), date:new Date().toISOString()});
+  store.set('moods', list.slice(-120));
+  $('#mMsg').textContent = mSel <= 2 ? "Saved. Thanks for checking in. On low days, the Talk and Breathe tabs are here for you." : 'Saved. Nice work checking in.';
+  mSel = null; mTags.clear(); $('#mNote').value = '';
+  document.querySelectorAll('#moods button,#tags button').forEach(b => b.setAttribute('aria-pressed', false));
+  drawMood();
+});
+function drawMood() {
+  const all = store.get('moods', []), list = all.slice(-14), s = $('#mChart');
+  if (!list.length) {
+    $('#mStats').innerHTML = ''; $('#mList').innerHTML = '';
+    s.innerHTML = `<text x="50%" y="50%" text-anchor="middle" fill="currentColor" opacity=".6" font-size="15">Your mood line will appear here after your first check-in.</text>`; return;
+  }
+  const avg = list.reduce((a, b) => a + b.v, 0) / list.length;
+  const tagScore = {};
+  all.forEach(m => m.tags.forEach(t => { tagScore[t] = tagScore[t] || [0, 0]; tagScore[t][0] += m.v; tagScore[t][1]++; }));
+  const best = Object.entries(tagScore).filter(([, v]) => v[1] >= 2).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1])[0];
+  $('#mStats').innerHTML = `<div><b>${avg.toFixed(1)}</b>average out of 5</div><div><b>${all.length}</b>check-ins</div>${best ? `<div><b>${esc(best[0])}</b>linked to your best days</div>` : ''}`;
+  const W = s.clientWidth || 600, H = s.clientHeight || 220, pl = 52, p = 20;
+  const x = i => pl + (list.length === 1 ? (W - pl - p) / 2 : i * (W - pl - p) / (list.length - 1));
+  const y = v => H - p - (v - 1) * (H - 2 * p) / 4;
+  const pts = list.map((m, i) => `${x(i)},${y(m.v)}`).join(' ');
+  s.innerHTML = [1, 3, 5].map(v => `<line x1="${pl}" x2="${W - p}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="0" y="${y(v) + 4}" font-size="13" fill="currentColor" opacity=".6">${MOODS[v - 1][0]}</text>`).join('')
+    + `<polyline points="${pts}" fill="none" stroke="#9c8fd0" stroke-width="2.5" stroke-linejoin="round"/>`
+    + list.map((m, i) => `<circle cx="${x(i)}" cy="${y(m.v)}" r="6" fill="${MOODS[m.v - 1][1]}" stroke="white" stroke-width="2"/>`).join('');
+  $('#mList').innerHTML = all.slice(-5).reverse().map(m => `<div class="item"><small>${esc(new Date(m.date).toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'short'}))}</small><div><b>${MOODS[m.v - 1][0]}</b>${m.tags.length ? ' · ' + esc(m.tags.join(', ')) : ''}${m.note ? ' · ' + esc(m.note) : ''}</div></div>`).join('');
+}
+const moodRO = new ResizeObserver(() => { if ($('#v-mood').classList.contains('on')) drawMood(); });
+moodRO.observe($('#mChart'));
+
+const plan = store.get('plan', {});
+['sp1','sp2','sp3','sp4'].forEach(id => {
+  const el = $('#' + id); el.value = plan[id] || '';
+  el.addEventListener('input', () => { plan[id] = el.value; store.set('plan', plan); $('#spMsg').textContent = 'Saved on this device.'; });
+});
+
+greet();
+}
 </script>
 </body>
 </html>
